@@ -250,11 +250,17 @@ const Login = () => {
           return;
         }
 
-        const cleanUsername = username.trim().replace(/^@/, "");
+        const cleanUsername = username
+          .trim()
+          .replace(/^@/, "")
+          .toLowerCase();
 
         let referrerId = null;
         if (referrerCode.trim()) {
-          const cleanRefCode = referrerCode.trim().replace(/^@/, "");
+          const cleanRefCode = referrerCode
+            .trim()
+            .replace(/^@/, "")
+            .toLowerCase();
           const { data: referrer } = await supabase
             .from("profiles")
             .select("id")
