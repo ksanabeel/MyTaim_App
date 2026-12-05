@@ -267,9 +267,9 @@ const Login = () => {
             .eq("username", cleanRefCode)
             .maybeSingle();
 
-          if (referrer) {
-            referrerId = referrer.id;
-          }
+          // Send the cleaned code when no matching profile exists yet;
+          // the DB trigger also resolves usernames to UUIDs as a fallback
+          referrerId = referrer ? referrer.id : cleanRefCode;
         }
 
         const { error } = await supabase.auth.signUp({
@@ -281,7 +281,7 @@ const Login = () => {
               full_name: fullName.trim(),
               username: cleanUsername,
               phone: phone.trim(),
-              referral_source: referralSource || null,
+              marketing_source: referralSource || null,
               referred_by: referrerId || null,
             },
           },
