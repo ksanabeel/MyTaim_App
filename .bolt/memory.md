@@ -2,38 +2,39 @@
 
 ## Product intent & audience
 
-- **BookOnMap** — a marketplace/booking app where individual service providers have public profile pages.
-- Audience: end-customers searching for providers and booking services via provider-specific URLs.
-- Provider profile pages are the primary SEO surface; goal is Google indexing of individual provider pages.
-- Auth flows include customer sign-up with metadata capture (full name, username, phone, marketing source, referrer code).
+- **BookOnMap** — تطبيق سوق/حجز خدمات حيث يمتلك كل مقدّم خدمة صفحة ملف عام.
+- الجمهور: عملاء نهائيون يبحثون عن مقدّمي خدمات ويحجزون عبر روابط الملفات الخاصة.
+- صفحات الملفات هي سطح SEO الأساسي؛ الهدف فهرسة صفحات المقدمين في Google.
+- تسجيل العملاء يشمل التقاط بيانات: الاسم الكامل، اسم المستخدم، الهاتف، مصدر الانضمام، رمز المسوّق.
 
 ## Brand personality & voice
 
-- Inferred from naming/metadata: straightforward, provider-centric ("Provider Name - Service Type | BookOnMap").
+- مباشر ومرتكز على المقدّم (عناوين الصفحات بصيغة "Provider Name - Service Type | BookOnMap").
 
 ## Visual design & UX direction
 
-- App supports RTL/direction-aware layout (`direction` set on root container); Arabic is the primary user-facing language.
-- **Hard constraint:** UI components, layouts, and colors must not be changed; SEO work is background-only.
-- Routing: `/:storeUsername` → provider profile page (`ClientMarketplace`); `Login.jsx` handles sign-up/sign-in.
-- `react-helmet-async` installed; `HelmetProvider` wraps the app.
+- تخطيط يدعم RTL/الاتجاه (`direction` على الحاوية الجذر)؛ العربية هي اللغة الأساسية للواجهة.
+- **قيد صارم:** لا تغيير على مكوّنات الواجهة أو التخطيطات أو الألوان؛ عمل SEO خلفي فقط.
+- المسارات: `/:storeUsername` → صفحة المقدّم (`ClientMarketplace`)؛ `Login.jsx` للتسجيل/الدخول.
+- `react-helmet-async` مثبّت و`HelmetProvider` يغلّف التطبيق.
 
 ## Decisions, constraints & rationale
 
-- **Dynamic meta tags** on provider profile via `react-helmet-async`: title, description, OG, Twitter Card, canonical, JSON-LD — driven by `storeProfile` data.
-- **Dynamic sitemap:** Supabase Edge Function generates `/sitemap.xml` from the `profiles` table; Vercel `vercel.json` proxies it before the SPA catch-all; `robots.txt` declares sitemap location.
-- **Auth/profile sync pattern (decided):**
-  - `signUp` passes `full_name, username, phone, marketing_source, referred_by` in `options.data`; username and referrer code are normalized (trim, strip `@`, lowercase).
-  - If affiliate code lookup fails at sign-up, the cleaned code is still sent; the DB trigger resolves it.
-  - Saving happens via a `handle_new_user` trigger on `auth.users`, not direct pre-confirmation writes (avoids RLS failures).
-  - Trigger is `SECURITY DEFINER` with `search_path = public`; reads `NEW.raw_user_meta_data` and writes `full_name, username, phone, marketing_source, referred_by` with `ON CONFLICT (id) DO UPDATE`.
-  - Source field read via `COALESCE(NEW.raw_user_meta_data->>'marketing_source', NEW.raw_user_meta_data->>'referral_source')` for backward compatibility.
-  - `referred_by` accepts a UUID or a referrer username, resolved to UUID by the trigger.
-- **Column name resolution:** actual `profiles` column is `marketing_source` (not `referral_source`). The `marketing_source` column was added to the DB, old values copied from `referral_source`, update grant given. Legacy `referral_source` column kept (not dropped) for data preservation, but all code (sign-up, ProfileSettings/حسابي, trigger) now uses `marketing_source` uniformly.
-- Supabase Edge Functions for serverless routes; `config.toml` under `supabase/`. Deployment assumed on Vercel. Build verified passing.
+- **Meta tags ديناميكية** في صفحة المقدّم عبر `react-helmet-async`: title, description, OG, Twitter Card, canonical, JSON-LD — مدفوعة ببيانات `storeProfile`.
+- **Sitemap ديناميكي:** Supabase Edge Function يولّد `/sitemap.xml` من جدول `profiles`؛ `vercel.json` يوجّهه قبل catch-all الخاص بالـ SPA؛ `robots.txt` يصرّح بموقع الـ sitemap.
+- **هيكل قاعدة الإنتاج المعتمد (مرجعية إلزامية لكل التعديلات القادمة — منفصلة عن قاعدة المعاينة):**
+  - `public.profiles`: عمود المصدر اسمه الفعلي `marketing_source` (وليس `referral_source`).
+  - عمود المسوّق `referred_by` نوعه **`text`** ويخزّن اسم مستخدم المسوّق بحروف صغيرة وبدون `@` (مثل `sami1`) — **ليس UUID**.
+  - دالة `handle_new_user` ودالة `get_affiliate_earnings()` حُدّثتا يدوياً في الإنتاج لدعم `referred_by` النصي مع توافق خلفي مع القيم القديمة بصيغة UUID.
+  - **قواعد دائمة:** التعامل مع `referred_by` كنص (اسم مستخدم) دائماً؛ عدم تغيير أسماء الأعمدة (`marketing_source`, `referred_by`) في الواجهة الأمامية؛ عند أي تعديل قاعدة بيانات مستقبلي، تسليم SQL يدوي متوافق مع هيكل الإنتاج ليشغّله المستخدم بنفسه — **لا Migrations تلقائية**.
+- بطاقة أرباح المسوّق تعتمد على `get_affiliate_earnings()` في الخادم (وليس الحساب في المتصفح) لأن RLS يمنع قراءة حجوزات الآخرين — ينطبق على هيكل الإنتاج.
+- **نمط التسجيل:** `signUp` يمرر `full_name, username, phone, marketing_source, referred_by` في `options.data`؛ التطبيع (trim، إزالة `@`، lowercase) لاسم المستخدم ورمز المسوّق؛ الحفظ عبر تريغر `handle_new_user` (SECURITY DEFINER, `search_path = public`) على `auth.users` وليس كتابات قبل التأكيد (تجنّب فشل RLS). تصحيح تحويل المسوّق إلى UUID يخص قاعدة المعاينة فقط؛ نسخة الإنتاج اليدوية تخزّن النص مباشرة وهي المعتمدة.
+- عمود `marketing_source` أُضيف للقاعدة مع نسخ القيم القديمة من `referral_source`؛ العمود القديم محفوظ (لم يُحذف) لكن كل الكود يستخدم `marketing_source`.
+- Supabase Edge Functions للمسارات الخلفية؛ `config.toml` تحت `supabase/`؛ النشر على Vercel؛ البناء يمر بنجاح.
 
 ## Open questions & assumptions
 
-- Assumes email confirmation is enabled in Supabase Auth; RLS on `profiles` blocks pre-confirmation writes.
-- Assumes Vercel is the deployment target.
-- End-to-end sign-up test (affiliate flow with referred_by) by the user still pending.
+- يُفترض أن تأكيد البريد مفعّل في Supabase Auth؛ RLS على `profiles` يمنع الكتابة قبل التأكيد.
+- Vercel هو هدف النشر المفترض.
+- قاعدة المعاينة المحلية قد تختلف عن هيكل الإنتاج — أي فرضية عن المخطط يجب التحقق منها وفق المرجعية أعلاه.
+- اختبار تسجيل شامل (تدفق المسوّق مع `referred_by`) من المستخدم ما زال معلّقاً.
