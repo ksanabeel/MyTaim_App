@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { printElementOrShare } from "../lib/native";
 
 export default function InvoicesView({
   bookings = [],
@@ -17,6 +18,7 @@ export default function InvoicesView({
 
   // ✨ حالة النافذة المنبثقة للفاتورة (Modal) ✨
   const [selectedInvoice, setSelectedInvoice] = useState(null);
+  const invoiceRef = useRef(null);
 
   // 💰 دالة حساب المبالغ المالية للفاتورة المحدثة لدعم الحجوزات الخاصة
   const calculateFinancials = (b) => {
@@ -575,6 +577,7 @@ export default function InvoicesView({
         >
           <div
             id="printable-invoice"
+            ref={invoiceRef}
             style={{
               backgroundColor: "#fff",
               width: "100%",
@@ -599,7 +602,12 @@ export default function InvoicesView({
               }}
             >
               <button
-                onClick={() => window.print()}
+                onClick={() =>
+                  printElementOrShare(
+                    invoiceRef.current,
+                    `invoice_${selectedInvoice.booking.id.substring(0, 6)}`,
+                  )
+                }
                 style={{
                   backgroundColor: "#3b82f6",
                   color: "#fff",

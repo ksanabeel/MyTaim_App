@@ -63,3 +63,93 @@ export async function openExternalUrl(url) {
   }
   window.open(url, "_blank", "noopener,noreferrer");
 }
+
+// Capture a DOM element as a high-res PDF, save it to the app cache and
+// open the native share sheet (print / save / WhatsApp). Falls back to
+// window.print() on web.
+export async function printElementOrShare(element, fileName) {
+  if (!isNativePlatform()) {
+    window.print();
+    return;
+  }
+
+  const [{ default: html2canvas }, { jsPDF }, { Filesystem, Directory }, { Share }] =
+    await Promise.all([
+      import("html2canvas"),
+      import("jspdf"),
+      import("@capacitor/filesystem"),
+      import("@capacitor/share"),
+    ]);
+
+  const canvas = await html2canvas(element, {
+    scale: 2,
+    useCORS: true,
+    backgroundColor: "#ffffff",
+  });
+
+  const pdf = new jsPDF({
+    orientation: "portrait",
+    unit: "pt",
+    format: "a4",
+  });
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
+  const imgWidth = pageWidth - 40;
+  const imgHeight = (canvas.height * imgWidth) / canvas.width;
+  const imgData = canvas.toDataURL("image/jpeg", 0.95);
+
+  let yOffset = 20;
+  let remaining = imgHeight;
+  if (remaining <= pageHeight - 40) {
+    pdf.addImage(imgData, "JPEG", 20, 20, imgWidth, imgHeight);
+  } else {
+    // Split tall documents across pages
+    let srcY = 0;
+    while (remaining > 0) {
+      const sliceHeight = Math.min(remaining, pageHeight - 40);
+      const sliceCanvas = document.createElement("canvas");
+      sliceCanvas.width = canvas.width;
+      sliceCanvas.height = (sliceHeight * canvas.width) / imgWidth;
+      const ctx = sliceCanvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+      ctx.drawImage(
+        canvas,
+        0,
+        (srcY * canvas.width) / imgWidth,
+        canvas.width,
+        (sliceHeight * canvas.width) / imgWidth,
+        0,
+        0,
+        sliceCanvas.width,
+        sliceCanvas.height,
+      );
+      if (srcY > 0) pdf.addPage();
+      pdf.addImage(
+        sliceCanvas.toDataURL("image/jpeg", 0.95),
+        "JPEG",
+        20,
+        20,
+        imgWidth,
+        sliceHeight,
+      );
+      srcY += sliceHeight;
+      remaining -= sliceHeight;
+      yOffset = 0;
+    }
+  }
+
+  const base64 = pdf.output("base64");
+  const safeName = `${fileName.replace(/[^a-zA-Z0-9_-]/g, "_")}_${Date.now()}.pdf`;
+  const result = await Filesystem.writeFile({
+    path: safeName,
+    data: base64,
+    directory: Directory.Cache,
+  });
+
+  await Share.share({
+    title: fileName,
+    url: result.uri,
+    dialogTitle: "مشاركة / طباعة المستند",
+  });
+}

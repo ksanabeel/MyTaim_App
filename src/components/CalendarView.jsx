@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "../lib/supabase";
 import BookingRow from "./BookingRow";
-import { getStoredValue, setStoredValue } from "../lib/native";
+import { getStoredValue, setStoredValue, printElementOrShare } from "../lib/native";
+import { Capacitor } from "@capacitor/core";
 
 export default function CalendarView({
   bookings = [],
@@ -178,8 +179,7 @@ export default function CalendarView({
       minute: "2-digit",
     });
 
-    const printWindow = window.open("", "_blank", "width=800,height=800");
-    printWindow.document.write(`
+    const invoiceHtml = `
       <html dir="${isRTL ? "rtl" : "ltr"}">
       <head>
         <title>فاتورة حجز #${b.id.substring(0, 6)}</title>
@@ -210,10 +210,48 @@ export default function CalendarView({
             <h3 style="margin:0; color: #10b981;">${total} ر.س</h3>
           </div>
         </div>
-        <script>window.onload = function() { window.print(); setTimeout(() => window.close(), 500); }</script>
+        <script>window.onload = function() { window.print(); setTimeout(() => window.close(), 500); }<\/script>
       </body>
       </html>
-    `);
+    `;
+
+    // Native apps can't print from a popup window: render the same invoice
+    // HTML in a hidden iframe, capture it as PDF and open the share sheet.
+    if (Capacitor.isNativePlatform()) {
+      const container = document.createElement("div");
+      container.style.cssText =
+        "position:fixed;top:-10000px;left:0;width:600px;background:#fff;";
+      const iframe = document.createElement("iframe");
+      iframe.style.cssText = "width:600px;height:500px;border:0;";
+      container.appendChild(iframe);
+      document.body.appendChild(container);
+      const doc = iframe.contentDocument;
+      doc.open();
+      doc.write(invoiceHtml);
+      doc.close();
+
+      setTimeout(async () => {
+        try {
+          await printElementOrShare(
+            doc.querySelector(".invoice-box"),
+            `booking_${b.id.substring(0, 6)}`,
+          );
+        } catch (err) {
+          console.error("Failed to share invoice:", err);
+          alert(
+            isRTL
+              ? "تعذر إنشاء ملف الفاتورة، حاول مرة أخرى."
+              : "Could not create the invoice file, try again.",
+          );
+        } finally {
+          document.body.removeChild(container);
+        }
+      }, 300);
+      return;
+    }
+
+    const printWindow = window.open("", "_blank", "width=800,height=800");
+    printWindow.document.write(invoiceHtml);
     printWindow.document.close();
   };
 
