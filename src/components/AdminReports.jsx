@@ -507,22 +507,27 @@ export default function AdminReports({
     if (!payoutModalData) return;
     setIsProcessingPayout(true);
     try {
-      const { data: unpaidBookings, error: fetchErr } = await supabase
-        .from("bookings")
-        .select("id")
-        .in("customer_id", payoutModalData.referredUserIds)
-        .eq("status", "completed")
-        .is("is_affiliate_paid", false);
+      // All matching logic runs server-side: RLS hides other users'
+      // bookings from this session, so fetching IDs in the browser
+      // returned an empty list and nothing was updated while the
+      // success alert still fired.
+      const { data: updatedCount, error: rpcError } = await supabase.rpc(
+        "mark_affiliate_bookings_paid",
+        { p_username: payoutModalData.username },
+      );
 
-      if (fetchErr) throw fetchErr;
+      if (rpcError) throw rpcError;
 
-      if (unpaidBookings && unpaidBookings.length > 0) {
-        const bookingIds = unpaidBookings.map((b) => b.id);
-        const { error: rpcError } = await supabase.rpc("mark_affiliate_paid", {
-          p_booking_ids: bookingIds,
-        });
-
-        if (rpcError) throw rpcError;
+      if (!updatedCount || updatedCount === 0) {
+        alert(
+          t(
+            "payout_nothing_updated",
+            "لم يتم تحديث أي حجز. تأكد من وجود حجوزات مكتملة وسudad عمولتها للمسوق.",
+          ),
+        );
+        setPayoutModalData(null);
+        fetchStats();
+        return;
       }
 
       alert(
@@ -530,7 +535,7 @@ export default function AdminReports({
           payoutModalData.unpaidEarnings.toFixed(2) +
           t("payout_success_end", " بنجاح للمسوق ") +
           payoutModalData.full_name +
-          " ✅",
+          ` ✅ (${updatedCount})`,
       );
       setPayoutModalData(null);
       fetchStats();
