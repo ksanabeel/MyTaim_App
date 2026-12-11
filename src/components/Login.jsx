@@ -19,6 +19,8 @@ const Login = () => {
   const usernameCheckTimeoutRef = useRef(null);
   const [referralSource, setReferralSource] = useState("");
   const [referrerCode, setReferrerCode] = useState("");
+  const [signupConfirmation, setSignupConfirmation] = useState(false);
+  const [signupEmail, setSignupEmail] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState("");
@@ -255,21 +257,33 @@ const Login = () => {
           .replace(/^@/, "")
           .toLowerCase();
 
-        let referrerId = null;
+        let referrerUsername = null;
         if (referrerCode.trim()) {
           const cleanRefCode = referrerCode
             .trim()
             .replace(/^@/, "")
+            .replace(/\s+/g, "")
             .toLowerCase();
-          const { data: referrer } = await supabase
+
+          const { data: referrer, error: referrerError } = await supabase
             .from("profiles")
             .select("id")
             .eq("username", cleanRefCode)
             .maybeSingle();
 
-          // Send the cleaned code when no matching profile exists yet;
-          // the DB trigger also resolves usernames to UUIDs as a fallback
-          referrerId = referrer ? referrer.id : cleanRefCode;
+          if (referrerError || !referrer) {
+            setFormNotice(
+              isRTL
+                ? "كود المسوق غير موجود، يرجى التأكد من اسم المستخدم الصحيح"
+                : "Affiliate code not found. Please verify the correct username",
+            );
+            setFormNoticeType("error");
+            setLoading(false);
+            return;
+          }
+
+          // Store the affiliate's username itself (not the UUID)
+          referrerUsername = cleanRefCode;
         }
 
         const { error } = await supabase.auth.signUp({
@@ -282,23 +296,19 @@ const Login = () => {
               username: cleanUsername,
               phone: phone.trim(),
               marketing_source: referralSource || null,
-              referred_by: referrerId || null,
+              referred_by: referrerUsername,
             },
           },
         });
 
         if (error) throw error;
-        setFormNotice(
-          isRTL
-            ? "✅ تم إنشاء الحساب بنجاح! يمكنك الآن تسجيل الدخول."
-            : "✅ Account created successfully! You can now log in.",
-        );
-        setFormNoticeType("success");
-        setAuthMode("email_login");
+        setSignupEmail(email);
+        setSignupConfirmation(true);
         setPassword("");
         setUsername("");
         setUsernameStatus("idle");
         setPhone("");
+        setFullName("");
         setReferralSource("");
         setReferrerCode("");
       }
@@ -758,7 +768,100 @@ const Login = () => {
 
         <p style={styles.subtitle}>سجل دخولك لبدء استخدام المنصة</p>
 
-        {renderFormContent()}
+        {signupConfirmation ? (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "14px",
+              padding: "10px 0 6px",
+              direction: isRTL ? "rtl" : "ltr",
+            }}
+          >
+            <div
+              style={{
+                width: "64px",
+                height: "64px",
+                borderRadius: "50%",
+                backgroundColor: "#f0fdf4",
+                border: "2px solid #86efac",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: "30px",
+              }}
+            >
+              ✅
+            </div>
+            <h3
+              style={{
+                margin: 0,
+                color: "#166534",
+                fontSize: "18px",
+                fontWeight: "900",
+              }}
+            >
+              تم إنشاء حسابك بنجاح!
+            </h3>
+            <p
+              style={{
+                margin: 0,
+                color: "#334155",
+                fontSize: "14px",
+                lineHeight: 1.7,
+                textAlign: "center",
+              }}
+            >
+              يرجى التوجه إلى بريدك الإلكتروني والضغط على رابط التأكيد لتفعيل
+              الحساب قبل تسجيل الدخول.
+            </p>
+            {signupEmail && (
+              <p
+                style={{
+                  margin: 0,
+                  color: "#64748b",
+                  fontSize: "13px",
+                  direction: "ltr",
+                  fontWeight: "bold",
+                  backgroundColor: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: "10px",
+                  padding: "8px 14px",
+                }}
+              >
+                {signupEmail}
+              </p>
+            )}
+            <p
+              style={{
+                margin: 0,
+                color: "#94a3b8",
+                fontSize: "12px",
+                textAlign: "center",
+              }}
+            >
+              لم يصلك البريد؟ تحقق من مجلد البريد غير الهام (Spam).
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSignupConfirmation(false);
+                setAuthMode("email_login");
+                setSignupEmail("");
+              }}
+              style={{
+                ...styles.submitBtn,
+                width: "100%",
+                marginTop: "6px",
+              }}
+            >
+              الانتقال إلى تسجيل الدخول
+            </button>
+          </div>
+        ) : (
+          renderFormContent()
+        )}
 
         <div style={styles.legalLinks}>
           <span
