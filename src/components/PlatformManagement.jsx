@@ -746,52 +746,37 @@ export default function PlatformManagement({
       )
     ) {
       try {
-        // 1. أولاً: نجلب كل الخدمات (offerings) التي يملكها هذا المزود
-        const { data: offerings, error: offError } = await supabase
-          .from("offerings")
-          .select("id")
-          .eq("provider_id", messageObject.user_id);
+        // عملية واحدة على الخادم: التحقق من صلاحية المدير، تصفير مديونية المزود،
+        // ثم اعتماد الإيصال (RLS يمنع المتصفح من تحديث حجوزات الآخرين مباشرة)
+        const { data: updatedCount, error: rpcError } = await supabase.rpc(
+          "approve_commission_receipt",
+          {
+            p_message_id: messageObject.id,
+            p_provider_id: messageObject.user_id,
+          },
+        );
 
-        if (offError) throw offError;
+        if (rpcError) throw rpcError;
 
-        // نستخرج أرقام الخدمات في مصفوفة (Array)
-        const offeringIds = offerings.map((o) => o.id);
-
-        if (offeringIds.length > 0) {
-          // 2. تحديث الحجوزات المرتبطة بخدمات هذا المزود لتصبح "مدفوعة"
-          const { data: unpaidBookings, error: fetchErr } = await supabase
-            .from("bookings")
-            .select("id")
-            .in("offering_id", offeringIds)
-            .eq("is_commission_paid", false);
-
-          if (fetchErr) throw fetchErr;
-
-          if (unpaidBookings && unpaidBookings.length > 0) {
-            const bookingIds = unpaidBookings.map((b) => b.id);
-            const { error: rpcError } = await supabase.rpc(
-              "mark_commission_paid",
-              { p_booking_ids: bookingIds },
-            );
-
-            if (rpcError) throw rpcError;
-          }
+        if (!updatedCount && updatedCount !== 0) {
+          throw new Error("لم يتم استلام رد من الخادم");
         }
 
-        // 3. إخفاء رسالة المطالبة من لوحة الإدارة (جعلها مقروءة)
-        const { error: msgError } = await supabase
-          .from("contact_messages")
-          .update({ is_read: true })
-          .eq("id", messageObject.id);
-
-        if (msgError) throw msgError;
-
-        alert(
-          t(
-            "commission_approved_success",
-            "تم اعتماد الإيصال وتصفير مديونية المستخدم بنجاح ✅",
-          ),
-        );
+        if (updatedCount === 0) {
+          alert(
+            t(
+              "commission_no_bookings",
+              "تم اعتماد الإيصال، لكن لم يُعثر على حجوزات مكتملة غير مسددة العمولة لهذا المزود.",
+            ),
+          );
+        } else {
+          alert(
+            t(
+              "commission_approved_success",
+              `تم اعتماد الإيصال وتصفير مديونية المستخدم بنجاح ✅ (${updatedCount} حجز)`,
+            ),
+          );
+        }
         fetchAdminData(); // تحديث الجدول فوراً
       } catch (err) {
         alert(t("error_prefix", "خطأ: ") + err.message);
