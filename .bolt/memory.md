@@ -29,13 +29,14 @@
   - عمود المسوّق `referred_by` نوعه **`text`** يخزّن username بحروف صغيرة وبدون `@` — **ليس UUID** (مع توافق خلفي للقيم القديمة بصيغة UUID).
   - `handle_new_user` و`get_affiliate_earnings()` حُدّثتا يدوياً في الإنتاج لدعم `referred_by` النصي.
   - **قواعد دائمة:** التعامل مع `referred_by` كنص (username) دائماً؛ عدم تغيير أسماء الأعمدة في الواجهة الأمامية؛ أي تعديل قاعدة بيانات مستقبلي يُسلَّم كـ SQL يدوي يشغّله المستخدم بنفسه — **لا Migrations تلقائية**.
-- **نمط RPC لأي عملية تتجاوز RLS:** التحديثات الجماعية من المدير تُنفَّذ عبر دوال `SECURITY DEFINER` (`SET search_path = public`) تتحقق أولاً من `role IN ('admin','مدير','financial_manager')` للمتصل — RLS يمنع حتى المدير من قراءة/تحديث حجوزات الآخرين من المتصفح، مما سبّب رسائل نجاح زائفة بقائمة فارغة.
+- **نمط RPC لأي عملية تتجاوز RLS:** التحديثات الجماعية من المدير تُنفَّذ عبر دوال `SECURITY DEFINER` (`SET search_path = public`) تتحقق أولاً من `role IN ('admin','مدير','financial_manager')` — RLS يمنع حتى المدير من قراءة/تحديث حجوزات الآخرين من المتصفح (سبب رسائل نجاح زائفة بقائمة فارغة).
   - مثال منفّذ: `mark_affiliate_bookings_paid(p_username text)` في الإنتاج — تُحدّث `is_affiliate_paid = true` للحجوزات التابعة المكتملة والمسددة عمولتها، ترجع عدد الصفوف، مع `REVOKE ... FROM PUBLIC, anon` و`GRANT EXECUTE TO authenticated`. الدالة القديمة `mark_affiliate_paid` تُركت دون حذف.
 - بطاقة أرباح المسوّق تعتمد على `get_affiliate_earnings()` في الخادم (وليس المتصفح) لسبب RLS نفسه؛ تشمل حجوزات العملاء **والمزوّدين** التابعين — منطق يجب الحفاظ عليه في أي دالة سداد.
 - **نمط التسجيل:** `signUp` يمرر `full_name, username, phone, marketing_source, referred_by` في `options.data` مع التطبيع (trim، إزالة `@`، lowercase)؛ الحفظ عبر تريغر `handle_new_user`.
 - رسالة النجاح تُعرض فقط إذا أعادت الدالة عدداً > 0 (مع عرض العدد) ثم إعادة جلب فورية؛ عند صفر صفوف تظهر رسالة تنبيه بدل النجاح الزائف.
-- **Geolocation عبر Capacitor:** إضافة `@capacitor/geolocation` مثبّتة. منطق الزر: داخل التطبيق الأصلي (`Capacitor.isNativePlatform()`) → `Geolocation.requestPermissions()` ثم `getCurrentPosition({ enableHighAccuracy: true })`؛ على الويب → `navigator.geolocation` كما هو دون تغيير.
-- **إصلاح iOS (تم):** عدم ظهور نافذة الإذن على الآيفون كان سببه غياب إعلانات إذن الموقع في إعدادات iOS الأصلية؛ أُضيفت `NSLocationWhenInUseUsageDescription` (والأثناء-فقط) بنص عربي في `Info.plist`/الإعدادات. أي تعديل على الإعدادات الأصلية يتطلب **إعادة بناء نسخة الآيفون** (Xcode/سير العمل) لتصبح فعّالة — الويب وAndroid لا يتأثران. لا تعديلات قاعدة بيانات في هذا النطاق.
+- **Geolocation عبر Capacitor:** `@capacitor/geolocation` مثبّتة. داخل التطبيق الأصلي (`Capacitor.isNativePlatform()`) → `Geolocation.requestPermissions()` ثم `getCurrentPosition({ enableHighAccuracy: true })`؛ على الويب → `navigator.geolocation` كما هو.
+- **إصلاح iOS (تم):** إضافة `NSLocationWhenInUseUsageDescription` (والأثناء-فقط) بنص عربي في `Info.plist`/الإعدادات؛ أي تعديل إعدادات أصلية يتطلب **إعادة بناء نسخة الآيفون** — الويب وAndroid لا يتأثران. لا تعديلات قاعدة بيانات.
+- **نمط الطباعة/المشاركة (تم):** `window.print()` لا يعمل داخل Capacitor، لذا أي زر طباعة يعمل بالتفرّع: على الويب `window.print()` كما هو؛ داخل التطبيق الأصلي يُلتقط المحتوى كـ PDF عالي الدقة عبر `html2canvas` + `jsPDF` (جودة 95%، دقة مضاعفة، فواتير طويلة تُقسّم على صفحات متعددة)، يُحفظ في `Directory.Cache` عبر `Filesystem.writeFile`، ثم تُفتح نافذة المشاركة الأصلية عبر `Share.share({ files: [uri] })`. دالة مساعدة مركزية في ملف الأدوات تُستخدم في زرّي "طباعة الحجز" (`CalendarView.jsx`) و"طباعة الفاتورة" (`InvoicesView.jsx`). الإضافتان `@capacitor/filesystem` و`@capacitor/share` مثبّتان — أي إضافة Capacitor جديدة تتطلب إعادة مزامنة/بناء لنسختي iOS وAndroid.
 
 ## Open questions & assumptions
 
@@ -44,3 +45,5 @@
 - قاعدة المعاينة المحلية قد تختلف عن الإنتاج — أي فرضية عن المخطط تُتحقق وفق مرجعية الإنتاج أعلاه.
 - لم يُؤكَّد بعد أن تدفق السداد المُصلَّح (RPC) يعمل فعلياً في الإنتاج بعد تشغيل الـ SQL يدوياً.
 - لم يُؤكَّد بعد أن المستخدم أعاد بناء نسخة الآيفون بعد إصلاح إعلانات الإذن، وأن نافذة الإذن تظهر فعلياً على iOS.
+- لم تُطبَّق آلية الطباعة/المشاركة بعد على تقارير لوحة المدير (طباعة الحجوزات/المستخدمين/المسوقين/التوثيق) — بانتظار قرار المستخدم.
+- لم يُختبر بعد سلوك PDF/المشاركة على أجهزة حقيقية بعد إعادة بناء تطبيقات iOS/Android بالإضافتين الجديدتين.
