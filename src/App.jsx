@@ -289,10 +289,28 @@ function MainAppContent() {
             new Date(a.appointment_date || 0),
         );
 
-      let affTotal = 0;
-      let affUnpaid = 0;
-      let affClients = 0;
-      if (currentUserData && currentUserData.username) {
+      let affStats = null;
+      try {
+        // RLS hides other users' bookings from this client, so the
+        // affiliate card must be computed server-side (SECURITY DEFINER)
+        const { data: rpcData, error: rpcError } = await supabase.rpc(
+          "get_affiliate_earnings",
+        );
+        if (!rpcError && rpcData && rpcData.length > 0) {
+          affStats = {
+            total: Number(rpcData[0].total_earnings) || 0,
+            unpaid: Number(rpcData[0].unpaid_earnings) || 0,
+            clients: Number(rpcData[0].referred_clients) || 0,
+          };
+        }
+      } catch (_e) {}
+
+      if (!affStats && currentUserData && currentUserData.username) {
+        // Fallback: client-side calculation (matches admin report logic;
+        // only accurate when bookings are visible to this session)
+        let affTotal = 0;
+        let affUnpaid = 0;
+        let affClients = 0;
         const myReferred = safeProfilesList.filter(
           (p) => p.referred_by === currentUserData.username,
         );
@@ -316,12 +334,11 @@ function MainAppContent() {
           affTotal += earnings;
           if (!b.is_affiliate_paid) affUnpaid += earnings;
         });
+        affStats = { total: affTotal, unpaid: affUnpaid, clients: affClients };
       }
-      setMyAffiliateStats({
-        total: affTotal,
-        unpaid: affUnpaid,
-        clients: affClients,
-      });
+      setMyAffiliateStats(
+        affStats || { total: 0, unpaid: 0, clients: 0 },
+      );
 
       setMyOfferings(enrichedOfferings.filter((o) => o.provider_id === userId));
 
