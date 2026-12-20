@@ -1095,7 +1095,24 @@ export default function ClientMarketplace({
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         @media (max-width: 768px) {
           .categories-mobile { flex-wrap: nowrap !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
-          .welcome-hero { padding: 12px 12px 48px !important; margin-top: 10px !important; border-radius: 18px !important; }
+          .search-card { padding: 17px 8px 8px !important; gap: 8px; border-radius: 18px !important; }
+          .search-card::before { height: 9px; }
+          .search-card .search-primary-row { display: flex; flex: 1 1 100%; align-items: stretch; gap: 8px; min-width: 0; }
+          .search-primary-row .favorite-filter-button { flex: 0 0 42px; width: 42px; height: 42px; padding: 0 !important; border: 0 !important; border-radius: 12px; display: flex; align-items: center; justify-content: center; background-color: #f3f4f6 !important; }
+          .search-primary-row .favorite-filter-button.is-active { background-color: #fef2f2 !important; }
+          .search-primary-row .search-field-container { flex: 1 1 0 !important; min-width: 0; padding: 8px 12px !important; border: 0 !important; border-radius: 12px; background: #f3f4f6; }
+          .market-search-field { font-size: 0.82rem !important; }
+          .search-card .search-filter-field { flex: 1 1 calc(50% - 4px) !important; min-width: 0; border-radius: 12px; background: #f3f4f6; }
+          .search-card .search-filter-field select { padding: 9px 10px !important; border: 0 !important; border-radius: 12px !important; }
+          .search-card .search-date-field { flex: 1 1 100% !important; padding: 0 !important; }
+          .search-card .search-date-field .rmdp-input { padding: 9px 10px !important; border: 0 !important; border-radius: 12px !important; background: #f3f4f6 !important; font-size: 0.85rem !important; }
+          .welcome-hero { padding: 12px 12px 0 !important; margin-top: 0 !important; border-radius: 18px 18px 0 0 !important; }
+          .welcome-hero + .search-container { margin-top: 0 !important; padding: 0 !important; }
+          .welcome-hero + .search-container .search-card,
+          .native-marketplace-search .search-card { border-radius: 0 0 18px 18px !important; border-top: 0 !important; }
+          .welcome-hero + .search-container .search-card::before,
+          .native-marketplace-search .search-card::before { display: none !important; }
+          .native-marketplace-search { padding: 0 !important; }
           .welcome-hero .marketplace-clock { display: none !important; }
           .welcome-hero h1 { font-size: 1.35rem !important; margin-bottom: 5px !important; line-height: 1.3 !important; }
           .welcome-hero .welcome-subtitle { font-size: 0.88rem !important; line-height: 1.4 !important; }
@@ -1108,6 +1125,9 @@ export default function ClientMarketplace({
         .native-marketplace-search { margin-top: 0 !important; }
         .smart-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); top: 0; }
         .smart-card:hover { transform: translateY(-5px); box-shadow: 0 15px 30px rgba(0,0,0,0.08); }
+        .search-primary-row { display: contents; }
+        .search-card { position: relative; }
+        .search-card::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 6px; background: linear-gradient(90deg, #8b5cf6, #6d28d9); pointer-events: none; }
         .search-container { position: relative; z-index: 10; margin-top: -35px; margin-bottom: 30px; }
         .rmdp-container { width: 100%; }
         .rmdp-input { width: 100% !important; padding: 12px !important; border-radius: 12px !important; border: 1px solid #cbd5e1 !important; font-family: inherit !important; font-size: 0.95rem !important; outline: none; box-sizing: border-box; background: #fff; cursor: pointer; color: #1e293b; font-weight: bold; }
@@ -1370,73 +1390,81 @@ export default function ClientMarketplace({
           style={{
             display: "flex",
             flexWrap: "wrap",
+            position: "relative",
             backgroundColor: "#fff",
             borderRadius: "20px",
             boxShadow: "0 10px 25px rgba(0,0,0,0.06)",
             border: "1px solid #f1f5f9",
             overflow: "hidden",
           }}
+          className="search-card"
         >
-          {!isStoreMode && (
-            <button
-              onClick={() =>
-                setActiveCategory(
-                  activeCategory === "favorites" ? "all" : "favorites",
-                )
-              }
+          <div className="search-primary-row">
+            {!isStoreMode && (
+              <button
+                className={`favorite-filter-button${activeCategory === "favorites" ? " is-active" : ""}`}
+                onClick={() =>
+                  setActiveCategory(
+                    activeCategory === "favorites" ? "all" : "favorites",
+                  )
+                }
+                style={{
+                  backgroundColor:
+                    activeCategory === "favorites" ? "#fef2f2" : "transparent",
+                  color: activeCategory === "favorites" ? "#ef4444" : "#94a3b8",
+                  border: "none",
+                  padding: "0 20px",
+                  cursor: "pointer",
+                  fontSize: "1.4rem",
+                  transition: "0.2s",
+                  borderLeft: isRTL ? "1px solid #f1f5f9" : "none",
+                  borderRight: isRTL ? "none" : "1px solid #f1f5f9",
+                }}
+                title={isRTL ? "عرض مفضلتي" : "Show Favorites"}
+              >
+                {activeCategory === "favorites" ? "❤️" : "🤍"}
+              </button>
+            )}
+            <div
+              className="search-field-container"
               style={{
-                backgroundColor:
-                  activeCategory === "favorites" ? "#fef2f2" : "transparent",
-                color: activeCategory === "favorites" ? "#ef4444" : "#94a3b8",
-                border: "none",
-                padding: "0 20px",
-                cursor: "pointer",
-                fontSize: "1.4rem",
-                transition: "0.2s",
+                flex: "2 1 200px",
+                minWidth: 0,
+                display: "flex",
+                alignItems: "center",
+                padding: "12px 20px",
                 borderLeft: isRTL ? "1px solid #f1f5f9" : "none",
                 borderRight: isRTL ? "none" : "1px solid #f1f5f9",
               }}
-              title={isRTL ? "عرض مفضلتي" : "Show Favorites"}
             >
-              {activeCategory === "favorites" ? "❤️" : "🤍"}
-            </button>
-          )}
-
-          <div
-            style={{
-              flex: "2 1 200px",
-              display: "flex",
-              alignItems: "center",
-              padding: "12px 20px",
-              borderLeft: isRTL ? "1px solid #f1f5f9" : "none",
-              borderRight: isRTL ? "none" : "1px solid #f1f5f9",
-            }}
-          >
-            <span
-              style={{
-                fontSize: "1.2rem",
-                margin: isRTL ? "0 0 0 10px" : "0 10px 0 0",
-                color: isStoreMode ? storeTheme : "#7c3aed",
-              }}
-            >
-              🔍
-            </span>
-            <input
-              type="text"
-              placeholder={
-                isStoreMode
-                  ? `ابحث في خدمات ${storeProfile?.full_name || "المزود"}...`
-                  : isRTL
-                    ? "ابحث بالاسم، الخدمة، أو @يوزر المزود..."
-                    : "Search..."
-              }
-              style={searchField}
-              value={localSearch}
-              onChange={(e) => setLocalSearch(e.target.value)}
-            />
+              <span
+                style={{
+                  fontSize: "1.2rem",
+                  margin: isRTL ? "0 0 0 10px" : "0 10px 0 0",
+                  color: isStoreMode ? storeTheme : "#7c3aed",
+                }}
+              >
+                🔍
+              </span>
+              <input
+                type="text"
+                placeholder={
+                  isStoreMode
+                    ? `ابحث في خدمات ${storeProfile?.full_name || "المزود"}...`
+                    : isRTL
+                      ? "ابحث بالاسم، الخدمة، أو @يوزر"
+                      : "Search..."
+                }
+                className="market-search-field"
+                style={searchField}
+                value={localSearch}
+                onChange={(e) => setLocalSearch(e.target.value)}
+              />
+            </div>
           </div>
           {!isStoreMode && (
             <div
+              className="search-filter-field search-country-field"
               style={{
                 flex: "1 1 120px",
                 display: "flex",
@@ -1464,6 +1492,7 @@ export default function ClientMarketplace({
           )}
           {!isStoreMode && (
             <div
+              className="search-filter-field search-city-field"
               style={{
                 flex: "1 1 120px",
                 display: "flex",
@@ -1485,6 +1514,7 @@ export default function ClientMarketplace({
             </div>
           )}
           <div
+            className="search-filter-field search-date-field"
             style={{
               flex: "1.5 1 150px",
               display: "flex",
@@ -3067,6 +3097,7 @@ const searchField = {
   border: "none",
   outline: "none",
   width: "100%",
+  minWidth: 0,
   background: "transparent",
   fontSize: "0.95rem",
   fontFamily: "inherit",

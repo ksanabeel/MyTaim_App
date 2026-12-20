@@ -2036,17 +2036,82 @@ function MainAppContent() {
       >
         <style>{`
           .mobile-user-row { display: none !important; }
+          .mobile-public-actions { display: none; }
+          .navbar-brand-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+          .navbar-brand-subtitle { display: none; }
           @media (max-width: 768px) {
+            .app-navbar {
+              padding: 10px !important;
+              gap: 8px !important;
+              border-radius: 20px 20px 0 0 !important;
+              border-bottom: 0 !important;
+              margin-bottom: 0 !important;
+              background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%) !important;
+              border-color: rgba(255, 255, 255, 0.3) !important;
+              box-shadow: 0 8px 24px rgba(109, 40, 217, 0.22) !important;
+            }
+            .app-navbar-header { gap: 6px !important; }
+            .navbar-brand img, .navbar-brand svg {
+              width: 36px !important;
+              height: 36px !important;
+              box-sizing: border-box !important;
+              padding: 4px !important;
+              border-radius: 12px !important;
+              background: #fff !important;
+              box-shadow: 0 2px 7px rgba(30, 41, 59, 0.2) !important;
+              filter: none !important;
+            }
+            .navbar-brand h1 {
+              font-size: 1.2rem !important;
+              color: #fff !important;
+              background: none !important;
+              -webkit-text-fill-color: #fff !important;
+            }
+            .navbar-brand-subtitle {
+              display: block;
+              color: rgba(255, 255, 255, 0.85);
+              font-size: 11px;
+              font-weight: 500;
+              line-height: 1;
+              white-space: nowrap;
+            }
             .desktop-user-group { display: none !important; }
+            .desktop-login-button { display: none !important; }
+            .mobile-public-actions {
+              display: grid;
+              grid-template-columns: repeat(2, minmax(0, 1fr));
+              gap: 8px;
+              width: 100%;
+            }
+            .mobile-public-actions button {
+              min-width: 0;
+              padding: 8px 14px;
+              border: none;
+              border-radius: 12px;
+              color: #fff;
+              font-size: 14px;
+              font-weight: 900;
+              cursor: pointer;
+              line-height: 1.2;
+            }
+            .mobile-public-actions .mobile-login-button,
+            .mobile-public-actions .mobile-market-button {
+              background: #fff;
+              color: #6d28d9;
+              border: 1px solid #ede9fe;
+              font-weight: 800;
+              box-shadow: 0 2px 8px rgba(39, 20, 78, 0.16);
+            }
+            .market-nav-tab-guest { display: none !important; }
             .mobile-user-row { 
               display: flex !important; 
               justify-content: space-between; 
               align-items: center; 
               background-color: #f8fafc; 
-              padding: 8px 12px; 
+              padding: 6px 10px;
               border-radius: 18px; 
               border: 1px solid #e2e8f0; 
-              gap: 10px;
+              gap: 8px;
             }
             .mobile-user-row .add-btn {
               padding: 8px 15px !important;
@@ -2056,6 +2121,7 @@ function MainAppContent() {
         `}</style>
 
         <div
+          className="app-navbar-header"
           style={{
             display: "flex",
             justifyContent: "space-between",
@@ -2065,6 +2131,7 @@ function MainAppContent() {
           }}
         >
           <div
+            className="navbar-brand"
             onClick={() => {
               navigate("/");
               setActiveTab("market");
@@ -2148,20 +2215,23 @@ function MainAppContent() {
                 />
               </svg>
             )}
-            <h1
-              style={{
-                fontSize: "1.5rem",
-                margin: 0,
-                color: "#1e293b",
-                fontWeight: "900",
-                letterSpacing: "-0.5px",
-                background: "linear-gradient(90deg, #1e293b, #475569)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-              }}
-            >
-              {platformName}
-            </h1>
+            <div className="navbar-brand-copy">
+              <h1
+                style={{
+                  fontSize: "1.5rem",
+                  margin: 0,
+                  color: "#1e293b",
+                  fontWeight: "900",
+                  letterSpacing: "-0.5px",
+                  background: "linear-gradient(90deg, #1e293b, #475569)",
+                  WebkitBackgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                }}
+              >
+                {platformName}
+              </h1>
+              <span className="navbar-brand-subtitle">متاجر الخدمات</span>
+            </div>
           </div>
 
           <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
@@ -2367,6 +2437,7 @@ function MainAppContent() {
               </>
             ) : (
               <button
+                className="desktop-login-button"
                 onClick={() => setShowLoginModal(true)}
                 style={{
                   background:
@@ -2381,11 +2452,33 @@ function MainAppContent() {
                   boxShadow: "0 4px 15px rgba(16, 185, 129, 0.25)",
                 }}
               >
-                {t("login_account_btn", "دخول / حساب 🚀")}
+                {t("login_account_btn", "دخول")}
               </button>
             )}
           </div>
         </div>
+
+        {!session && (
+          <div className="mobile-public-actions">
+            <button
+              type="button"
+              className="mobile-login-button"
+              onClick={() => setShowLoginModal(true)}
+            >
+              {t("login_account_btn", "دخول")}
+            </button>
+            <button
+              type="button"
+              className="mobile-market-button"
+              onClick={() => {
+                navigate("/");
+                setActiveTab("market");
+              }}
+            >
+              {t("tab_market", "دليل المتاجر")}
+            </button>
+          </div>
+        )}
 
         {session && (
           <div className="mobile-user-row">
@@ -2509,7 +2602,7 @@ function MainAppContent() {
           {[
             {
               id: "market",
-              label: t("tab_market", "دليل الخدمات"),
+              label: t("tab_market", "دليل المتاجر"),
               icon: "🔍",
               color: "#7c3aed",
             },
@@ -2570,7 +2663,7 @@ function MainAppContent() {
           ].map((tab) => (
             <button
               key={tab.id}
-              className="nav-tab"
+              className={`nav-tab${tab.id === "market" && !session ? " market-nav-tab-guest" : ""}`}
               onClick={() => {
                 navigate("/");
                 setActiveTab(tab.id);
