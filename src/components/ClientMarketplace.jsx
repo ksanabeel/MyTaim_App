@@ -39,6 +39,7 @@ export default function ClientMarketplace({
   const userId = session?.user?.id;
 
   const [liveTime, setLiveTime] = useState(new Date());
+  const [isAnnouncementDismissed, setIsAnnouncementDismissed] = useState(false);
   const [offerings, setOfferings] = useState([]);
   const [dbCategories, setDbCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -954,6 +955,8 @@ export default function ClientMarketplace({
     (["fixed", "daily"].includes(selected.pricing_model) ||
       selected.price_upon_agreement);
   const isStoreMode = !!username;
+  const isNativeApp = isNativePlatform();
+  const hideWelcomeHero = isNativeApp && !isStoreMode;
   const storeTheme = storeProfile?.theme_color || "#7c3aed";
 
   const generateTimeOptions = () => {
@@ -1092,7 +1095,17 @@ export default function ClientMarketplace({
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         @media (max-width: 768px) {
           .categories-mobile { flex-wrap: nowrap !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+          .welcome-hero { padding: 12px 12px 48px !important; margin-top: 10px !important; border-radius: 18px !important; }
+          .welcome-hero .marketplace-clock { display: none !important; }
+          .welcome-hero h1 { font-size: 1.35rem !important; margin-bottom: 5px !important; line-height: 1.3 !important; }
+          .welcome-hero .welcome-subtitle { font-size: 0.88rem !important; line-height: 1.4 !important; }
+          .welcome-hero .store-downloads { gap: 8px !important; margin-top: 12px !important; }
+          .welcome-hero .store-download-link { padding: 7px 12px !important; font-size: 0.9rem !important; gap: 6px !important; }
+          .welcome-hero .store-download-link span { font-size: 1.1rem !important; }
+          .announcement-banner { padding: 7px 34px !important; font-size: 0.82rem !important; border-radius: 10px !important; margin-bottom: 8px !important; }
+          .announcement-close { display: flex !important; }
         }
+        .native-marketplace-search { margin-top: 0 !important; }
         .smart-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); top: 0; }
         .smart-card:hover { transform: translateY(-5px); box-shadow: 0 15px 30px rgba(0,0,0,0.08); }
         .search-container { position: relative; z-index: 10; margin-top: -35px; margin-bottom: 30px; }
@@ -1101,8 +1114,9 @@ export default function ClientMarketplace({
         .rmdp-input::placeholder { color: #94a3b8; font-weight: normal; }
       `}</style>
 
-      {isAnnouncementActive && announcementText && (
+      {!isAnnouncementDismissed && isAnnouncementActive && announcementText && (
         <div
+          className="announcement-banner"
           style={{
             backgroundColor: "#f59e0b",
             color: "#fff",
@@ -1135,19 +1149,50 @@ export default function ClientMarketplace({
           ) : (
             <span>{announcementText}</span>
           )}
+          <button
+            type="button"
+            className="announcement-close"
+            onClick={() => setIsAnnouncementDismissed(true)}
+            aria-label={isRTL ? "إغلاق الإعلان" : "Close announcement"}
+            style={{
+              display: "none",
+              position: "absolute",
+              top: "50%",
+              right: isRTL ? "auto" : "8px",
+              left: isRTL ? "8px" : "auto",
+              transform: "translateY(-50%)",
+              alignItems: "center",
+              justifyContent: "center",
+              width: "22px",
+              height: "22px",
+              padding: 0,
+              border: "none",
+              borderRadius: "50%",
+              background: "rgba(255,255,255,0.2)",
+              color: "#fff",
+              fontSize: "16px",
+              lineHeight: 1,
+              cursor: "pointer",
+            }}
+          >
+            ×
+          </button>
         </div>
       )}
 
-      <div
-        style={{
-          ...heroSectionS,
-          background: isStoreMode
-            ? storeTheme
-            : "linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)",
-          padding: isStoreMode ? "30px 20px 85px" : "40px 20px 85px",
-        }}
-      >
+      {!hideWelcomeHero && (
         <div
+          className={`marketplace-hero ${isStoreMode ? "" : "welcome-hero"}`}
+          style={{
+            ...heroSectionS,
+            background: isStoreMode
+              ? storeTheme
+              : "linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)",
+            padding: isStoreMode ? "30px 20px 85px" : "40px 20px 85px",
+          }}
+        >
+        <div
+          className="marketplace-clock"
           style={{
             fontSize: "0.95rem",
             color: "rgba(255,255,255,0.9)",
@@ -1235,10 +1280,13 @@ export default function ClientMarketplace({
         ) : (
           <>
             <h1 style={heroTitleS}>{welcomeMsg}</h1>
-            <p style={heroSubTitleS}>{renderTextWithLinks(heroSubtitle)}</p>
+            <p className="welcome-subtitle" style={heroSubTitleS}>
+              {renderTextWithLinks(heroSubtitle)}
+            </p>
 
             {(appleStoreLink || playStoreLink) && (
               <div
+                className="store-downloads"
                 style={{
                   display: "flex",
                   justifyContent: "center",
@@ -1249,6 +1297,7 @@ export default function ClientMarketplace({
               >
                 {appleStoreLink && (
                   <a
+                    className="store-download-link"
                     href={appleStoreLink}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -1278,6 +1327,7 @@ export default function ClientMarketplace({
                 )}
                 {playStoreLink && (
                   <a
+                    className="store-download-link"
                     href={playStoreLink}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -1309,9 +1359,13 @@ export default function ClientMarketplace({
             )}
           </>
         )}
-      </div>
+        </div>
+      )}
 
-      <div className="search-container" style={{ padding: "0 15px" }}>
+      <div
+        className={`search-container${hideWelcomeHero ? " native-marketplace-search" : ""}`}
+        style={{ padding: "0 15px" }}
+      >
         <div
           style={{
             display: "flex",
