@@ -36,6 +36,10 @@ export default function ClientMarketplace({
     ? decodeURIComponent(storeUsername).replace(/^@/, "")
     : null;
   const isRTL = i18n.language === "ar";
+  const today = new Date();
+  const minFilterDate = `${today.getFullYear()}-${String(
+    today.getMonth() + 1,
+  ).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
   const userId = session?.user?.id;
 
   const [liveTime, setLiveTime] = useState(new Date());
@@ -1105,7 +1109,7 @@ export default function ClientMarketplace({
           .search-card .search-filter-field { flex: 1 1 calc(50% - 4px) !important; min-width: 0; border-radius: 12px; background: #f3f4f6; }
           .search-card .search-filter-field select { padding: 9px 10px !important; border: 0 !important; border-radius: 12px !important; }
           .search-card .search-date-field { flex: 1 1 100% !important; padding: 0 !important; }
-          .search-card .search-date-field .rmdp-input { padding: 9px 10px !important; border: 0 !important; border-radius: 12px !important; background: #f3f4f6 !important; font-size: 0.85rem !important; }
+          .search-card .search-date-field .search-date-input { padding: 9px 10px !important; border: 0 !important; border-radius: 12px !important; background: #f3f4f6 !important; font-size: 0.85rem !important; }
           .welcome-hero { padding: 12px 12px 0 !important; margin-top: 0 !important; border-radius: 18px 18px 0 0 !important; }
           .welcome-hero + .search-container { margin-top: 0 !important; padding: 0 !important; }
           .welcome-hero + .search-container .search-card,
@@ -1132,6 +1136,7 @@ export default function ClientMarketplace({
         .rmdp-container { width: 100%; }
         .rmdp-input { width: 100% !important; padding: 12px !important; border-radius: 12px !important; border: 1px solid #cbd5e1 !important; font-family: inherit !important; font-size: 0.95rem !important; outline: none; box-sizing: border-box; background: #fff; cursor: pointer; color: #1e293b; font-weight: bold; }
         .rmdp-input::placeholder { color: #94a3b8; font-weight: normal; }
+        .search-date-field .search-date-input { width: 100% !important; padding: 12px !important; border-radius: 12px !important; border: 1px solid #cbd5e1 !important; font-family: inherit !important; font-size: 0.95rem !important; outline: none; box-sizing: border-box; background: #fff; cursor: pointer; color: #1e293b; font-weight: bold; }
       `}</style>
 
       {!isAnnouncementDismissed && isAnnouncementActive && announcementText && (
@@ -1522,40 +1527,16 @@ export default function ClientMarketplace({
               padding: "8px 10px",
             }}
           >
-            <SmartDatePicker
-              calendar={gregorian}
-              locale={isRTL ? gregorian_ar : undefined}
+            <input
+              type="date"
+              className="search-date-input"
               value={filterDate}
-              onChange={(date) => {
-                if (!date) {
-                  setFilterDate("");
-                  return;
-                }
-                const jsDate = date.toDate();
-                setFilterDate(
-                  `${jsDate.getFullYear()}-${String(
-                    jsDate.getMonth() + 1,
-                  ).padStart(2, "0")}-${String(jsDate.getDate()).padStart(
-                    2,
-                    "0",
-                  )}`,
-                );
-              }}
-              minDate={new Date()}
-              format="YYYY-MM-DD"
-              placeholder={
-                isRTL ? "تاريخ الحجز (اختياري) 📅" : "Date (Optional) 📅"
+              onChange={(e) => setFilterDate(e.target.value)}
+              min={minFilterDate}
+              dir={isRTL ? "rtl" : "ltr"}
+              aria-label={
+                isRTL ? "تاريخ الحجز (اختياري)" : "Date (Optional)"
               }
-              containerStyle={{ width: "100%" }}
-              style={{
-                border: "none",
-                backgroundColor: "transparent",
-                outline: "none",
-                cursor: "pointer",
-                color: "#475569",
-                fontWeight: "bold",
-                width: "100%",
-              }}
             />
           </div>
           {(filterDate ||
