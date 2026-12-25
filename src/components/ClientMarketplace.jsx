@@ -1098,7 +1098,6 @@ export default function ClientMarketplace({
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         @media (max-width: 768px) {
-          .categories-mobile { flex-wrap: nowrap !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
           .search-card { padding: 17px 8px 8px !important; gap: 8px; border-radius: 18px !important; }
           .search-card::before { height: 9px; }
           .search-card .search-primary-row { display: flex; flex: 1 1 100%; align-items: stretch; gap: 8px; min-width: 0; }
@@ -1108,8 +1107,10 @@ export default function ClientMarketplace({
           .market-search-field { font-size: 0.82rem !important; }
           .search-card .search-filter-field { flex: 1 1 calc(50% - 4px) !important; min-width: 0; border-radius: 12px; background: #f3f4f6; }
           .search-card .search-filter-field select { padding: 9px 10px !important; border: 0 !important; border-radius: 12px !important; }
-          .search-card .search-date-field { flex: 1 1 100% !important; padding: 0 !important; }
-          .search-card .search-date-field .search-date-input { padding: 9px 10px !important; border: 0 !important; border-radius: 12px !important; background: #f3f4f6 !important; font-size: 0.85rem !important; }
+          .search-card .search-date-field { flex: 1 1 100% !important; padding: 0 !important; background: transparent !important; }
+          .search-card .search-date-control { min-height: 44px; }
+          .search-card .search-date-field .search-date-input { padding: 9px 10px !important; border: 0 !important; border-radius: 12px !important; background: transparent !important; font-size: 0.85rem !important; }
+          .search-card .search-category-field { flex: 1 1 100% !important; }
           .welcome-hero { padding: 12px 12px 0 !important; margin-top: 0 !important; border-radius: 18px 18px 0 0 !important; }
           .welcome-hero + .search-container { margin-top: 0 !important; padding: 0 !important; }
           .welcome-hero + .search-container .search-card,
@@ -1136,7 +1137,13 @@ export default function ClientMarketplace({
         .rmdp-container { width: 100%; }
         .rmdp-input { width: 100% !important; padding: 12px !important; border-radius: 12px !important; border: 1px solid #cbd5e1 !important; font-family: inherit !important; font-size: 0.95rem !important; outline: none; box-sizing: border-box; background: #fff; cursor: pointer; color: #1e293b; font-weight: bold; }
         .rmdp-input::placeholder { color: #94a3b8; font-weight: normal; }
-        .search-date-field .search-date-input { width: 100% !important; padding: 12px !important; border-radius: 12px !important; border: 1px solid #cbd5e1 !important; font-family: inherit !important; font-size: 0.95rem !important; outline: none; box-sizing: border-box; background: #fff; cursor: pointer; color: #1e293b; font-weight: bold; }
+        .search-category-field { background: #f3f4f6; border-radius: 12px; }
+        .search-date-control { position: relative; display: flex; align-items: center; width: 100%; min-height: 44px; border-radius: 12px; background: #f3f4f6; }
+        .search-date-field .search-date-input { flex: 1 1 auto; min-width: 0; width: 100% !important; min-height: 44px; padding: 9px 10px !important; border: 0 !important; border-radius: 12px !important; font-family: inherit !important; font-size: 0.95rem !important; outline: none; box-sizing: border-box; background: transparent !important; cursor: pointer; color: #1e293b; -webkit-text-fill-color: #1e293b; font-weight: bold; }
+        .search-date-field .search-date-input:not(.has-date) { color: transparent !important; -webkit-text-fill-color: transparent; }
+        .search-date-placeholder { position: absolute; top: 50%; left: 10px; transform: translateY(-50%); color: #94a3b8; font-size: 0.85rem; font-weight: bold; pointer-events: none; white-space: nowrap; }
+        .search-date-control[dir="rtl"] .search-date-placeholder { left: auto; right: 10px; }
+        .search-date-clear { flex: 0 0 auto; align-self: stretch; padding: 0 10px; border: 0; background: transparent; color: #ef4444; font-family: inherit; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
       `}</style>
 
       {!isAnnouncementDismissed && isAnnouncementActive && announcementText && (
@@ -1522,23 +1529,73 @@ export default function ClientMarketplace({
             className="search-filter-field search-date-field"
             style={{
               flex: "1.5 1 150px",
-              display: "flex",
-              alignItems: "center",
-              padding: "8px 10px",
+              minWidth: 0,
             }}
           >
-            <input
-              type="date"
-              className="search-date-input"
-              value={filterDate}
-              onChange={(e) => setFilterDate(e.target.value)}
-              min={minFilterDate}
-              dir={isRTL ? "rtl" : "ltr"}
-              aria-label={
-                isRTL ? "تاريخ الحجز (اختياري)" : "Date (Optional)"
-              }
-            />
+            <div className="search-date-control" dir={isRTL ? "rtl" : "ltr"}>
+              <input
+                type="date"
+                className={`search-date-input${filterDate ? " has-date" : ""}`}
+                value={filterDate}
+                onChange={(e) => setFilterDate(e.target.value)}
+                min={minFilterDate}
+                dir={isRTL ? "rtl" : "ltr"}
+                aria-label={
+                  isRTL ? "تاريخ الحجز (اختياري)" : "Date (Optional)"
+                }
+              />
+              {!filterDate && (
+                <span className="search-date-placeholder" aria-hidden="true">
+                  📅{" "}
+                  {isRTL
+                    ? "تاريخ الحجز (اختياري)"
+                    : "Booking date (optional)"}
+                </span>
+              )}
+              {filterDate && (
+                <button
+                  type="button"
+                  className="search-date-clear"
+                  onClick={() => setFilterDate("")}
+                  aria-label={isRTL ? "مسح التاريخ" : "Clear date"}
+                >
+                  {isRTL ? "مسح" : "Clear"}
+                </button>
+              )}
+            </div>
           </div>
+          {!isStoreMode && (
+            <div
+              className="search-filter-field search-category-field"
+              style={{
+                flex: "1 1 100%",
+                minWidth: 0,
+                display: "flex",
+                alignItems: "center",
+              }}
+            >
+              <select
+                value={activeCategory === "favorites" ? "all" : activeCategory}
+                onChange={(e) => {
+                  const category = displayCategories.find(
+                    (cat) => String(cat.id) === e.target.value,
+                  );
+                  setActiveCategory(category ? category.id : "all");
+                }}
+                style={floatingSelectS(isRTL)}
+                aria-label={isRTL ? "القسم" : "Category"}
+              >
+                <option value="all">
+                  {isRTL ? "✨ الكل (جميع الأقسام)" : "✨ All (All Categories)"}
+                </option>
+                {displayCategories.slice(1).map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.icon} {cat.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           {(filterDate ||
             filterStartTime ||
             filterEndTime ||
@@ -1572,35 +1629,6 @@ export default function ClientMarketplace({
           )}
         </div>
       </div>
-
-      {!isStoreMode && (
-        <div
-          className="hide-scrollbar categories-mobile"
-          style={categoryScrollWrapperS}
-        >
-          {displayCategories.map((cat) => {
-            const isActive = activeCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                onClick={() => setActiveCategory(cat.id)}
-                style={{
-                  ...catBtnS,
-                  backgroundColor: isActive ? "#1e293b" : "#f8fafc",
-                  color: isActive ? "#fff" : "#475569",
-                  border: isActive ? "1px solid #1e293b" : "1px solid #e2e8f0",
-                  boxShadow: isActive
-                    ? "0 4px 10px rgba(30, 41, 59, 0.2)"
-                    : "none",
-                }}
-              >
-                <span style={{ fontSize: "1.1rem" }}>{cat.icon}</span>{" "}
-                {cat.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
 
       {(filterDate || filterStartTime || filterEndTime) && (
         <div style={searchAlertS}>
@@ -3087,6 +3115,8 @@ const searchField = {
 };
 const floatingSelectS = (isRTL) => ({
   width: "100%",
+  minHeight: "44px",
+  boxSizing: "border-box",
   padding: "12px",
   border: "none",
   outline: "none",
@@ -3098,26 +3128,6 @@ const floatingSelectS = (isRTL) => ({
   borderLeft: isRTL ? "1px solid #f1f5f9" : "none",
   cursor: "pointer",
 });
-const categoryScrollWrapperS = {
-  display: "flex",
-  flexWrap: "wrap",
-  justifyContent: "flex-start",
-  gap: "12px",
-  padding: "10px 5px 15px",
-  marginBottom: "20px",
-};
-const catBtnS = {
-  display: "flex",
-  alignItems: "center",
-  gap: "8px",
-  padding: "10px 20px",
-  borderRadius: "25px",
-  cursor: "pointer",
-  fontWeight: "bold",
-  fontSize: "0.9rem",
-  whiteSpace: "nowrap",
-  transition: "all 0.2s ease",
-};
 const smartCardS = {
   display: "flex",
   flexDirection: "column",
