@@ -63,6 +63,13 @@ export default function ClientMarketplace({
   const [filterDate, setFilterDate] = useState("");
   const [filterStartTime, setFilterStartTime] = useState("");
   const [filterEndTime, setFilterEndTime] = useState("");
+  const hijriFilterDate = filterDate
+    ? new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }).format(new Date(`${filterDate}T12:00:00`))
+    : "";
 
   const [reviews, setReviews] = useState([]);
   const [favorites, setFavorites] = useState([]);
@@ -1144,6 +1151,7 @@ export default function ClientMarketplace({
         .search-date-placeholder { position: absolute; top: 50%; left: 10px; transform: translateY(-50%); color: #94a3b8; font-size: 0.85rem; font-weight: bold; pointer-events: none; white-space: nowrap; }
         .search-date-control[dir="rtl"] .search-date-placeholder { left: auto; right: 10px; }
         .search-date-clear { flex: 0 0 auto; align-self: stretch; padding: 0 10px; border: 0; background: transparent; color: #ef4444; font-family: inherit; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
+        .search-date-hijri { padding: 4px 10px 0; color: #64748b; font-size: 0.75rem; line-height: 1.4; }
       `}</style>
 
       {!isAnnouncementDismissed && isAnnouncementActive && announcementText && (
@@ -1530,6 +1538,9 @@ export default function ClientMarketplace({
             style={{
               flex: "1.5 1 150px",
               minWidth: 0,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "stretch",
             }}
           >
             <div className="search-date-control" dir={isRTL ? "rtl" : "ltr"}>
@@ -1563,6 +1574,11 @@ export default function ClientMarketplace({
                 </button>
               )}
             </div>
+            {hijriFilterDate && (
+              <span className="search-date-hijri">
+                {`الموافق: ${hijriFilterDate}`}
+              </span>
+            )}
           </div>
           {!isStoreMode && (
             <div
